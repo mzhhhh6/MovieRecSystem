@@ -1,0 +1,463 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>智能电影推荐系统</title>
+    <link rel="stylesheet" href="/static/css/style.css">
+    <style>
+        .back-to-top {
+            position: fixed; bottom: 30px; right: 30px;
+            width: 50px; height: 50px; border-radius:50%;
+            background:#165DFF; color:white; font-size:20px;
+            border:none; cursor:pointer; display:none; z-index:99;
+            box-shadow:0 4px 10px rgba(22,93,255,0.2);
+            transition: all 0.3s ease;
+        }
+        .back-to-top:hover {
+            background: #0E42D2;
+            transform: scale(1.1);
+        }
+        .func-buttons {
+            position: fixed;
+            bottom: 90px;
+            right: 30px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            z-index: 98;
+        }
+        .func-btn {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            border: none;
+            background: #165DFF;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            transition: all 0.3s ease;
+        }
+        .func-btn:hover {
+            background: #0E42D2;
+            transform: scale(1.1);
+        }
+        .movie-card {
+            cursor: pointer;
+        }
+        .genre-tags {
+            display: flex;
+            gap: 10px;
+            margin: 15px 0;
+            flex-wrap: wrap;
+        }
+        .genre-tag {
+            padding: 6px 14px;
+            background: #fff;
+            border: 1px solid #ddd;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+        }
+        .genre-tag.active {
+            background: #165DFF;
+            color: #fff;
+            border-color: #165DFF;
+        }
+    </style>
+</head>
+<body>
+    <header class="navbar">
+        <div class="nav-container">
+            <div class="logo">🎬 智能电影推荐系统</div>
+            <div id="user-info" class="user-box hidden">
+                <span id="current-user-name"></span>
+        <button 
+    onclick="window.location.href='/profile'" 
+    style="
+        background:#ffffff; 
+        color:#165DFF; 
+        border:1px solid #165DFF; 
+        padding:6px 12px; 
+        border-radius:4px; 
+        cursor:pointer;
+        transition:all 0.3s ease;
+    "
+    onmouseover="this.style.background='#165DFF'; this.style.color='#ffffff';"
+    onmouseout="this.style.background='#ffffff'; this.style.color='#165DFF';"
+>
+    个人中心
+</button>
+                <button onclick="logout()" class="btn-logout">退出登录</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="main-container">
+        <div id="auth-card" class="card">
+            <div class="card-header">
+                <h2>欢迎登录</h2>
+                <p>为你提供个性化电影推荐</p>
+            </div>
+            <div class="tab-box">
+                <button id="tab-login" class="tab active" onclick="switchTab('login')">登录</button>
+                <button id="tab-register" class="tab" onclick="switchTab('register')">注册</button>
+            </div>
+            <div id="form-login" class="form-box">
+                <div class="form-item">
+                    <label>用户ID</label>
+                    <input type="text" id="login-user-id" placeholder="请输入您的用户ID">
+                </div>
+                <div class="form-item">
+                    <label>密码</label>
+                    <input type="password" id="login-password" placeholder="请输入您的密码">
+                </div>
+                <button class="btn-primary" onclick="login()">登录</button>
+                <p id="login-msg" class="tip error"></p>
+            </div>
+            <div id="form-register" class="form-box hidden">
+                <div class="form-item">
+                    <label>用户ID</label>
+                    <input type="text" id="reg-user-id" placeholder="自定义用户ID">
+                </div>
+                <div class="form-item">
+                    <label>密码</label>
+                    <input type="password" id="reg-password" placeholder="自定义密码">
+                </div>
+                <div class="form-item">
+                    <label>喜爱类型（可多选）</label>
+                    <div class="genre-grid">
+                        <label><input type="checkbox" name="genre" value="剧情"> 剧情</label>
+                        <label><input type="checkbox" name="genre" value="犯罪"> 犯罪</label>
+                        <label><input type="checkbox" name="genre" value="科幻"> 科幻</label>
+                        <label><input type="checkbox" name="genre" value="冒险"> 冒险</label>
+                        <label><input type="checkbox" name="genre" value="动画"> 动画</label>
+                        <label><input type="checkbox" name="genre" value="奇幻"> 奇幻</label>
+                        <label><input type="checkbox" name="genre" value="喜剧"> 喜剧</label>
+                        <label><input type="checkbox" name="genre" value="爱情"> 爱情</label>
+                    </div>
+                </div>
+                <button class="btn-primary" onclick="register()">注册</button>
+                <p id="reg-msg" class="tip error"></p>
+            </div>
+        </div>
+
+        <div id="recommend-section" class="hidden">
+            <div class="recommend-header">
+                <div>
+                    <h2>🎬 电影检索与推荐</h2>
+                    <p>搜索电影名/类型，发现好片</p>
+                    <p id="user-genre-info" class="tip-info"></p>
+                </div>
+                <div class="search-box">
+                    <input type="text" id="search-input" placeholder="搜索电影名/类型" class="search-input" onkeydown="if(event.key==='Enter')searchMovies()">
+                    <button class="btn-primary" onclick="searchMovies()">搜索</button>
+                    <button class="btn-secondary" onclick="getRecommend()">我的推荐</button>
+                    <button class="btn-secondary" onclick="getAllMovies()">查看全部</button>
+                </div>
+            </div>
+
+            <!-- ✅ 新增：电影类型标签 -->
+            <div class="genre-tags" id="genreTags" style="display:none;">
+                <div class="genre-tag active" onclick="filterByGenre('all')">全部</div>
+                <div class="genre-tag" onclick="filterByGenre('剧情')">剧情</div>
+                <div class="genre-tag" onclick="filterByGenre('犯罪')">犯罪</div>
+                <div class="genre-tag" onclick="filterByGenre('科幻')">科幻</div>
+                <div class="genre-tag" onclick="filterByGenre('冒险')">冒险</div>
+                <div class="genre-tag" onclick="filterByGenre('动画')">动画</div>
+                <div class="genre-tag" onclick="filterByGenre('奇幻')">奇幻</div>
+                <div class="genre-tag" onclick="filterByGenre('喜剧')">喜剧</div>
+                <div class="genre-tag" onclick="filterByGenre('爱情')">爱情</div>
+            </div>
+
+            <p id="error-msg" class="tip error"></p>
+            <div id="recommend-result" class="movie-grid">
+                <div class="empty-tip">点击按钮获取专属推荐</div>
+            </div>
+        </div>
+    </main>
+
+    <div class="func-buttons">
+        <button class="func-btn" onclick="refreshData()" title="刷新数据">🔄</button>
+        <button class="func-btn" onclick="clearSearch()" title="清空搜索">✖</button>
+        <button class="func-btn" onclick="resetRecommend()" title="重置推荐">🏠</button>
+    </div>
+
+    <button id="backToTop" class="back-to-top">↑</button>
+
+    <script>
+        let currentUserGenres = [];
+        let allMovies = [];
+
+        const backToTopBtn = document.getElementById('backToTop');
+        window.addEventListener('scroll', function() {
+            backToTopBtn.style.display = window.scrollY > 100 ? 'block' : 'none';
+        });
+        backToTopBtn.addEventListener('click', function() {
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        });
+
+        function refreshData() {
+            const query = document.getElementById('search-input').value.trim();
+            if (query) {
+                searchMovies();
+            } else {
+                getRecommend();
+            }
+        }
+
+        function clearSearch() {
+            document.getElementById('search-input').value = '';
+            document.getElementById('error-msg').textContent = '';
+        }
+
+        function resetRecommend() {
+            clearSearch();
+            getRecommend();
+        }
+
+        function switchTab(type) {
+            const loginTab = document.getElementById('tab-login');
+            const registerTab = document.getElementById('tab-register');
+            const loginForm = document.getElementById('form-login');
+            const registerForm = document.getElementById('form-register');
+
+            if (type === 'login') {
+                loginTab.classList.add('active');
+                registerTab.classList.remove('active');
+                loginForm.classList.remove('hidden');
+                registerForm.classList.add('hidden');
+            } else {
+                registerTab.classList.add('active');
+                loginTab.classList.remove('active');
+                registerForm.classList.remove('hidden');
+                loginForm.classList.add('hidden');
+            }
+        }
+
+        async function login() {
+            const userId = document.getElementById('login-user-id').value.trim();
+            const password = document.getElementById('login-password').value.trim();
+            const msg = document.getElementById('login-msg');
+            msg.textContent = '';
+
+            if (!userId || !password) {
+                msg.textContent = '请填写完整信息！';
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/login', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: userId, password: password })
+                });
+                const data = await res.json();
+
+                if (data.code === 200) {
+                    document.getElementById('auth-card').classList.add('hidden');
+                    document.getElementById('recommend-section').classList.remove('hidden');
+                    document.getElementById('user-info').classList.remove('hidden');
+                    document.getElementById('current-user-name').textContent = `用户：${userId}`;
+                    document.getElementById('user-genre-info').textContent = `你的偏好：${data.data.favorite_genres.join('、')}`;
+                    currentUserGenres = data.data.favorite_genres;
+                } else {
+                    msg.textContent = data.message;
+                }
+            } catch (e) {
+                msg.textContent = '登录失败';
+            }
+        }
+
+        async function register() {
+            const userId = document.getElementById('reg-user-id').value.trim();
+            const password = document.getElementById('reg-password').value.trim();
+            const genres = Array.from(document.querySelectorAll('input[name="genre"]:checked')).map(i => i.value);
+            const msg = document.getElementById('reg-msg');
+            msg.textContent = '';
+
+            if (!userId || !password) {
+                msg.textContent = '请填写完整信息！';
+                return;
+            }
+            if (genres.length === 0) {
+                msg.textContent = '请选择至少一个类型！';
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/register', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ user_id: userId, password: password, favorite_genres: genres })
+                });
+                const data = await res.json();
+                msg.textContent = data.message;
+                if (data.code === 200) {
+                    switchTab('login');
+                }
+            } catch (e) {
+                msg.textContent = '注册失败';
+            }
+        }
+
+        async function logout() {
+            await fetch('/api/logout', { method: 'POST' });
+            window.location.reload();
+        }
+
+        async function getRecommend() {
+            document.getElementById('search-input').value = '';
+            document.getElementById('genreTags').style.display = 'none';
+            const container = document.getElementById('recommend-result');
+            const error = document.getElementById('error-msg');
+            container.innerHTML = '<div class="loading">加载中...</div>';
+            error.textContent = '';
+
+            try {
+                const res = await fetch('/api/recommend');
+                const data = await res.json();
+
+                if (data.code === 200) {
+                    if (data.data.length === 0) {
+                        container.innerHTML = '<div class="empty-tip">暂无推荐结果</div>';
+                        return;
+                    }
+                    let html = '';
+                    data.data.forEach(movie => {
+                        const img = `/static/images/movies/movie_${movie.movie_id}.jpg`;
+                        html += `
+                        <div class="movie-card" onclick="location.href='/detail/${movie.movie_id}'">
+                            <div class="card-img">
+                                <img src="${img}" alt="${movie.title}">
+                                <span class="score">${movie.rating}</span>
+                            </div>
+                            <div class="card-info">
+                                <h3>${movie.title}</h3>
+                                <p>${movie.genre}</p>
+                            </div>
+                        </div>`;
+                    });
+                    container.innerHTML = html;
+                } else {
+                    error.textContent = data.message;
+                }
+            } catch (e) {
+                error.textContent = '请求失败';
+            }
+        }
+
+        async function searchMovies() {
+            document.getElementById('genreTags').style.display = 'none';
+            const container = document.getElementById('recommend-result');
+            const error = document.getElementById('error-msg');
+            const query = document.getElementById('search-input').value.trim();
+
+            if (!query) {
+                error.textContent = '请输入搜索关键词！';
+                return;
+            }
+            error.textContent = '';
+            container.innerHTML = '<div class="loading">搜索中...</div>';
+
+            try {
+                const res = await fetch(`/api/search?query=${encodeURIComponent(query)}`);
+                const data = await res.json();
+
+                if (data.code === 200) {
+                    if (data.data.length === 0) {
+                        container.innerHTML = '<div class="empty-tip">未找到相关电影</div>';
+                        return;
+                    }
+                    let html = '';
+                    data.data.forEach(movie => {
+                        const img = `/static/images/movies/movie_${movie.movie_id}.jpg`;
+                        html += `
+                        <div class="movie-card" onclick="location.href='/detail/${movie.movie_id}'">
+                            <div class="card-img">
+                                <img src="${img}" alt="${movie.title}">
+                                <span class="score">${movie.rating}</span>
+                            </div>
+                            <div class="card-info">
+                                <h3>${movie.title}</h3>
+                                <p>${movie.genre}</p>
+                            </div>
+                        </div>`;
+                    });
+                    container.innerHTML = html;
+                } else {
+                    error.textContent = data.message;
+                }
+            } catch (e) {
+                error.textContent = '搜索失败';
+            }
+        }
+
+        // ✅ 查看全部（显示分类标签）
+        async function getAllMovies() {
+            document.getElementById('search-input').value = '';
+            document.getElementById('genreTags').style.display = 'flex';
+            const container = document.getElementById('recommend-result');
+            const error = document.getElementById('error-msg');
+            container.innerHTML = '<div class="loading">加载全部电影中...</div>';
+            error.textContent = '';
+
+            try {
+                const res = await fetch('/api/all');
+                const data = await res.json();
+                allMovies = data.data;
+
+                if (data.code === 200) {
+                    if (data.data.length === 0) {
+                        container.innerHTML = '<div class="empty-tip">暂无电影数据</div>';
+                        return;
+                    }
+                    renderMovies(data.data);
+                } else {
+                    error.textContent = data.message;
+                }
+            } catch (e) {
+                error.textContent = '加载失败';
+            }
+        }
+
+        // ✅ 根据类型筛选电影
+        function filterByGenre(genre) {
+            document.querySelectorAll('.genre-tag').forEach(t => t.classList.remove('active'));
+            event.target.classList.add('active');
+
+            let filtered = genre === 'all' 
+                ? allMovies 
+                : allMovies.filter(m => m.genre.includes(genre));
+            
+            renderMovies(filtered);
+        }
+
+        // 渲染电影列表
+        function renderMovies(movies) {
+            const container = document.getElementById('recommend-result');
+            let html = '';
+            movies.forEach(movie => {
+                const img = `/static/images/movies/movie_${movie.movie_id}.jpg`;
+                html += `
+                <div class="movie-card" onclick="location.href='/detail/${movie.movie_id}'">
+                    <div class="card-img">
+                        <img src="${img}" alt="${movie.title}">
+                        <span class="score">${movie.rating}</span>
+                    </div>
+                    <div class="card-info">
+                        <h3>${movie.title}</h3>
+                        <p>${movie.genre}</p>
+                    </div>
+                </div>`;
+            });
+            container.innerHTML = html;
+        }
+
+        function goProfile() {
+            location.href = '/profile';
+        }
+    </script>
+</body>
+</html>

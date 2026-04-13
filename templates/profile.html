@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>个人中心</title>
+    <style>
+        *{margin:0;padding:0;box-sizing:border-box;font-family:微软雅黑}
+        body{background:#f5f7fa}
+        .container{max-width:1200px;margin:30px auto;padding:0 20px}
+        .back-btn{
+            padding:9px 20px;background:#165DFF;color:white;
+            border:none;border-radius:6px;cursor:pointer;margin-bottom:20px
+        }
+        .tab-bar{
+            display:flex;gap:10px;margin-bottom:20px;
+        }
+        .tab{
+            padding:10px 20px;background:white;border:1px solid #ddd;
+            border-radius:6px;cursor:pointer;
+        }
+        .tab.active{background:#165DFF;color:white}
+        .page{display:none;background:white;padding:30px;border-radius:12px}
+        .page.active{display:block}
+        input{width:100%;padding:10px;margin:8px 0;border:1px solid #ddd;border-radius:6px}
+        button{padding:10px 20px;background:#165DFF;color:white;border:none;border-radius:6px;cursor:pointer}
+        .item{padding:12px;border-bottom:1px solid #eee}
+    </style>
+</head>
+<body>
+    <div class="container">
+        <button class="back-btn" onclick="history.back()">← 返回首页</button>
+
+        <div class="tab-bar">
+            <div class="tab active" onclick="go('info')">个人信息</div>
+            <div class="tab" onclick="go('pwd')">修改密码</div>
+            <div class="tab" onclick="go('comment')">评论记录</div>
+        </div>
+
+        <div id="info" class="page active">
+            <h2>个人信息</h2><br>
+            <p><strong>用户ID：</strong><span id="uid"></span></p><br>
+            <p><strong>喜爱类型：</strong><span id="fav"></span></p>
+        </div>
+
+        <div id="pwd" class="page">
+            <h2>修改密码</h2><br>
+            <input type="password" id="old" placeholder="原密码"><br>
+            <input type="password" id="new" placeholder="新密码"><br>
+            <button onclick="updatePwd()">保存修改</button>
+            <p id="pwd-msg"></p>
+        </div>
+
+        <div id="comment" class="page">
+            <h2>我的评论</h2><br>
+            <div id="comment-list"></div>
+        </div>
+    </div>
+
+    <script>
+        let currentTab = 'info';
+        function go(tab){
+            document.querySelector('.page.active').classList.remove('active');
+            document.querySelector('.tab.active').classList.remove('active');
+            document.getElementById(tab).classList.add('active');
+            event.target.classList.add('active');
+            currentTab=tab;
+        }
+
+        window.onload = async function(){
+            let res = await fetch('/api/profile/info');
+            let data = await res.json();
+            document.getElementById('uid').innerText = data.user_id;
+            document.getElementById('fav').innerText = data.favorite_genre;
+            loadComment();
+        }
+
+        async function loadComment(){
+            let res = await fetch('/api/profile/comment');
+            let list = await res.json();
+            let html='';
+            list.forEach(i=>{
+                html+=`<div class="item">
+                    <strong>${i.title}</strong><br>
+                    评论：${i.content}<br>
+                    时间：${i.create_time}
+                </div>`;
+            })
+            document.getElementById('comment-list').innerHTML=html;
+        }
+
+        async function updatePwd(){
+            let old = document.getElementById('old').value;
+            let newPwd = document.getElementById('new').value;
+            let res = await fetch('/api/profile/update-pwd',{
+                method:'POST',
+                headers:{'Content-Type':'application/json'},
+                body:JSON.stringify({old_pwd:old,new_pwd:newPwd})
+            })
+            let data=await res.json();
+            document.getElementById('pwd-msg').innerText=data.message;
+        }
+    </script>
+</body>
+</html>

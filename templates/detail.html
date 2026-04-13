@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <title>{{ movie.title }} - 电影详情</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 微软雅黑;
+        }
+
+        body {
+            background: #f5f7fa;
+            color: #333;
+            transition: all 0.3s ease;
+        }
+
+        .container {
+            max-width: 1000px;
+            margin: 30px auto;
+            padding: 0 20px;
+        }
+
+        .box {
+            background: #ffffff;
+            border-radius: 12px;
+            padding: 30px;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.08);
+        }
+
+        .movie-top {
+            display: flex;
+            gap: 30px;
+            margin-bottom: 30px;
+            align-items: flex-start;
+        }
+
+        .movie-top img {
+            width: 260px;
+            height: 380px;
+            object-fit: cover;
+            border-radius: 8px;
+        }
+
+        .info-right {
+            flex: 1;
+        }
+
+        .info-right h1 {
+            margin-bottom: 12px;
+            font-size: 28px;
+        }
+
+        .info-right p {
+            margin: 8px 0;
+            line-height: 1.8;
+            font-size: 16px;
+            color: #555555;
+        }
+
+        .comment-section {
+            margin-top: 30px;
+        }
+
+        .comment-item {
+            padding: 14px;
+            background: #f9f9f9;
+            border-radius: 8px;
+            margin-bottom: 10px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 100px;
+            padding: 12px;
+            border-radius: 8px;
+            border: 1px solid #dddddd;
+            margin-top: 10px;
+            font-size: 14px;
+            resize: vertical;
+        }
+
+        button {
+            padding: 8px 20px;
+            background: #165DFF;
+            color: #ffffff;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            margin-top: 10px;
+            font-size: 14px;
+            transition: background 0.3s ease;
+        }
+
+        button:hover {
+            background: #0E42D2;
+        }
+
+        .back-btn {
+            margin-bottom: 10px;
+        }
+
+        /* 深色模式样式 */
+        body.dark {
+            background: #121212 !important;
+            color: #eeeeee !important;
+        }
+
+        body.dark .box {
+            background: #1e1e1e !important;
+            color: #eeeeee !important;
+            box-shadow: 0 2px 12px rgba(0, 0, 0, 0.3) !important;
+        }
+
+        body.dark .info-right p {
+            color: #cccccc !important;
+        }
+
+        body.dark .comment-item {
+            background: #2d2d2d !important;
+            color: #eeeeee !important;
+        }
+
+        body.dark textarea {
+            background: #2d2d2d !important;
+            color: #eeeeee !important;
+            border-color: #444444 !important;
+        }
+
+        /* 评分星星样式 */
+        .rating-section {
+            margin: 20px 0;
+        }
+
+        .rating-stars {
+            display: flex;
+            gap: 8px;
+            font-size: 28px;
+            cursor: pointer;
+            margin: 10px 0;
+        }
+
+        .star {
+            color: #ddd;
+            transition: color 0.2s ease;
+        }
+
+        .star.hover {
+            color: #ffcc00;
+        }
+
+        .star.active {
+            color: #ffcc00;
+        }
+
+        .rating-tip {
+            font-size: 14px;
+            color: #666;
+            margin-top: 8px;
+        }
+
+        body.dark .rating-tip {
+            color: #cccccc !important;
+        }
+    </style>
+</head>
+<body>
+    <!-- 用隐藏input传递数据，彻底避免模板与JS冲突 -->
+    <input type="hidden" id="movieIdData" value="{{ movie.movie_id }}">
+    <!-- 存储用户已有评分 -->
+    <input type="hidden" id="userRatingData" value="{{ my_rating.rating if my_rating else '' }}">
+
+    <div class="container">
+        <button class="back-btn" onclick="history.back()">← 返回</button>
+
+        <div class="box">
+            <div class="movie-top">
+                <img src="/static/images/movies/movie_{{ movie.movie_id }}.jpg" alt="{{ movie.title }}">
+                <div class="info-right">
+                    <h1>{{ movie.title }}</h1>
+                    <p>类型：{{ movie.genre }}</p>
+                    <p>评分：{{ movie.rating }}</p>
+                    <p><strong>简介：</strong>{{ movie.intro|default('暂无简介') }}</p>
+                    
+                    <!-- 评分区域 -->
+                    <div class="rating-section">
+                        <h3>为这部电影评分</h3>
+                        <div class="rating-stars" id="ratingStars">
+                            <span class="star" data-score="1">★</span>
+                            <span class="star" data-score="2">★</span>
+                            <span class="star" data-score="3">★</span>
+                            <span class="star" data-score="4">★</span>
+                            <span class="star" data-score="5">★</span>
+                        </div>
+                        <div class="rating-tip" id="ratingTip">
+                            点击星星为电影评分（1-5星）
+                        </div>
+                        <!-- 移除模板语法，用JS控制显隐 -->
+                        <button id="submitRatingBtn">提交评分</button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="comment-section">
+                <h3>发表评论</h3>
+                <textarea id="commentContent" placeholder="写下你的观后感..."></textarea>
+                <button id="submitCommentBtn">发表评论</button>
+
+                <div style="margin-top: 30px;">
+                    <h3>全部评论</h3>
+                    {% for c in comments %}
+                    <div class="comment-item">
+                        <strong>{{ c.user_id }}</strong>
+                        <p>{{ c.content }}</p>
+                        <small style="color: #999999;">{{ c.create_time }}</small>
+                    </div>
+                    {% else %}
+                    <p style="color: #999999;">暂无评论，快来抢沙发吧~</p>
+                    {% endfor %}
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // 页面加载立即执行，强制同步深色模式
+        (function() {
+            const isDark = localStorage.getItem('dark') === '1';
+            if (isDark) {
+                document.body.classList.add('dark');
+            }
+        })();
+
+        // 获取电影ID和用户已有评分
+        const movieId = parseInt(document.getElementById('movieIdData').value);
+        const userRating = document.getElementById('userRatingData').value;
+        const stars = document.querySelectorAll('#ratingStars .star');
+        const ratingTip = document.getElementById('ratingTip');
+        const submitBtn = document.getElementById('submitRatingBtn');
+        let selectedScore = userRating ? parseInt(userRating) : 0;
+
+        // 初始化星星状态和按钮显隐
+        function initStars() {
+            if (selectedScore > 0) {
+                // 已评分：高亮星星、隐藏按钮、更新提示
+                stars.forEach(star => {
+                    const score = parseInt(star.dataset.score);
+                    if (score <= selectedScore) {
+                        star.classList.add('active');
+                    }
+                });
+                ratingTip.textContent = `你已评分：${selectedScore}星`;
+                submitBtn.style.display = 'none';
+            } else {
+                // 未评分：显示按钮、初始化提示
+                submitBtn.style.display = 'inline-block';
+                ratingTip.textContent = '点击星星为电影评分（1-5星）';
+            }
+        }
+
+        // 星星鼠标悬浮效果
+        stars.forEach(star => {
+            star.addEventListener('mouseenter', function() {
+                if (selectedScore > 0) return; // 已评分则禁用悬浮
+                const score = parseInt(this.dataset.score);
+                stars.forEach(s => {
+                    const sScore = parseInt(s.dataset.score);
+                    s.classList.toggle('hover', sScore <= score);
+                });
+            });
+
+            star.addEventListener('mouseleave', function() {
+                if (selectedScore > 0) return;
+                stars.forEach(s => s.classList.remove('hover'));
+            });
+
+            star.addEventListener('click', function() {
+                if (selectedScore > 0) return;
+                const score = parseInt(this.dataset.score);
+                selectedScore = score;
+                // 清除所有active和hover
+                stars.forEach(s => {
+                    s.classList.remove('hover', 'active');
+                    if (parseInt(s.dataset.score) <= score) {
+                        s.classList.add('active');
+                    }
+                });
+                ratingTip.textContent = `你选择了：${score}星`;
+                submitBtn.style.display = 'inline-block';
+            });
+        });
+
+        // 提交评分
+        submitBtn.addEventListener('click', async function() {
+            if (selectedScore === 0) {
+                alert('请先选择评分！');
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/submit-rating', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        movie_id: movieId,
+                        rating: selectedScore
+                    })
+                });
+
+                const data = await res.json();
+                alert(data.message);
+                if (data.code === 200) {
+                    // 更新UI状态
+                    ratingTip.textContent = `你已评分：${selectedScore}星`;
+                    submitBtn.style.display = 'none';
+                }
+            } catch (err) {
+                alert('评分提交失败，请重试');
+                console.error(err);
+            }
+        });
+
+        // 提交评论
+        document.getElementById('submitCommentBtn').addEventListener('click', async function() {
+            const content = document.getElementById('commentContent').value.trim();
+            if (!content) {
+                alert('请输入评论内容');
+                return;
+            }
+
+            try {
+                const res = await fetch('/api/submit-comment', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        movie_id: movieId,
+                        content: content
+                    })
+                });
+
+                const data = await res.json();
+                alert(data.message);
+                if (data.code === 200) {
+                    location.reload();
+                }
+            } catch (err) {
+                alert('评论提交失败，请重试');
+                console.error(err);
+            }
+        });
+
+        // 初始化
+        initStars();
+    </script>
+</body>
+</html>
